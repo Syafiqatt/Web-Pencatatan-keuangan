@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kelola Tagihan - FinEdu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <nav class="bg-white shadow">
+    <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="{{ url_for('main.dashboard') }}" class="text-2xl font-bold text-indigo-600">FinEdu</a>
+      <div class="space-x-4 text-sm font-medium">
+        <a href="{{ url_for('main.dashboard') }}" class="hover:text-indigo-600">Dashboard</a>
+        <a href="{{ url_for('main.budgets') }}" class="hover:text-indigo-600">Anggaran</a>
+        <a href="{{ url_for('main.bills') }}" class="text-indigo-600 hover:text-indigo-700">Tagihan</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container mx-auto px-4 py-6 space-y-6 flex-grow">
+
+    <h1 class="text-2xl font-bold">Kelola Tagihan</h1>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="space-y-2 mb-4">
+          {% for category, msg in messages %}
+            <div class="p-4 rounded {{ 'bg-green-100 text-green-800' if category == 'success' else 'bg-red-100 text-red-800' }}">
+              {{ msg }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- 1) Form Tagihan (full-width) -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-lg font-semibold mb-4">Form Tagihan</h2>
+      <form method="post" class="space-y-4">
+        {{ form.hidden_tag() }}
+        <div>
+          {{ form.name.label(class="block text-sm font-medium") }}
+          {{ form.name(class="mt-1 w-full border rounded p-2", placeholder="Nama Tagihan") }}
+          {% for e in form.name.errors %}<p class="text-red-600 text-xs mt-1">{{ e }}</p>{% endfor %}
+        </div>
+        <div>
+          {{ form.amount.label(class="block text-sm font-medium") }}
+          {{ form.amount(class="mt-1 w-full border rounded p-2", placeholder="Jumlah (Rp)") }}
+          {% for e in form.amount.errors %}<p class="text-red-600 text-xs mt-1">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            {{ form.due_date.label(class="block text-sm font-medium") }}
+            {{ form.due_date(class="mt-1 w-full border rounded p-2") }}
+            {% for e in form.due_date.errors %}<p class="text-red-600 text-xs mt-1">{{ e }}</p>{% endfor %}
+          </div>
+          <div>
+            {{ form.remind_before_days.label(class="block text-sm font-medium") }}
+            {{ form.remind_before_days(class="mt-1 w-full border rounded p-2", placeholder="Hari") }}
+            {% for e in form.remind_before_days.errors %}<p class="text-red-600 text-xs mt-1">{{ e }}</p>{% endfor %}
+          </div>
+        </div>
+        <div class="text-right">
+          {{ form.submit(class="bg-yellow-600 text-white rounded px-4 py-2 hover:bg-yellow-700") }}
+        </div>
+      </form>
+    </section>
+
+    <!-- 2) Daftar Tagihan (full-width) -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-lg font-semibold mb-4">Daftar Tagihan</h2>
+      <div class="overflow-x-auto">
+        <table class="min-w-full table-auto text-sm">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="px-4 py-2 text-left">Nama</th>
+              <th class="px-4 py-2 text-right">Jumlah (Rp)</th>
+              <th class="px-4 py-2 text-left">Jatuh Tempo</th>
+              <th class="px-4 py-2 text-center">Ingat (hari)</th>
+              <th class="px-4 py-2 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in bills %}
+              <tr class="border-t">
+                <td class="px-4 py-2">{{ b.name }}</td>
+                <td class="px-4 py-2 text-right">Rp {{ b.amount | round(2) }}</td>
+                <td class="px-4 py-2">{{ b.due_date.strftime('%d/%m/%Y') }}</td>
+                <td class="px-4 py-2 text-center">{{ b.remind_before_days }}</td>
+                <td class="px-4 py-2 text-center">
+                  <form method="post" action="{{ url_for('main.delete_bill', bill_id=b.id) }}">
+                    {{ form.csrf_token }}
+                    <button
+                      type="submit"
+                      class="bg-red-500 text-white rounded px-3 py-1 hover:bg-red-600 text-xs"
+                      onclick="return confirm('Hapus tagihan {{ b.name }}?');">
+                      Hapus
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="5" class="px-4 py-2 text-center text-gray-600">Belum ada tagihan.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>

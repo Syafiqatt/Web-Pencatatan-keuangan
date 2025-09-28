@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kelola Anggaran - FinEdu</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <nav class="bg-white shadow">
+    <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="{{ url_for('main.dashboard') }}" class="text-2xl font-bold text-indigo-600">FinEdu</a>
+      <div class="space-x-4 text-sm font-medium">
+        <a href="{{ url_for('main.dashboard') }}" class="hover:text-indigo-600">Dashboard</a>
+        <a href="{{ url_for('main.budgets') }}" class="text-indigo-600 hover:text-indigo-700">Anggaran</a>
+        <a href="{{ url_for('main.bills') }}" class="hover:text-indigo-600">Tagihan</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container mx-auto px-4 py-6 space-y-6 flex-grow">
+
+    <h1 class="text-2xl font-bold">Kelola Anggaran</h1>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="space-y-2 mb-4">
+          {% for category, msg in messages %}
+          <div class="p-4 rounded {{ 'bg-green-100 text-green-800' if category=='success' else 'bg-red-100 text-red-800' }}">
+            {{ msg }}
+          </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Form Anggaran -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-lg font-semibold mb-4">Form Anggaran</h2>
+      <form method="post" class="space-y-4">
+        {{ form.hidden_tag() }}
+        <div>
+          {{ form.category.label(class="block text-sm font-medium") }}
+          {{ form.category(class="mt-1 w-full border rounded p-2", placeholder="Masukkan Kategori") }}
+          {% for e in form.category.errors %}<p class="text-red-600 text-xs mt-1">{{ e }}</p>{% endfor %}
+        </div>
+        <div>
+          {{ form.limit_amount.label(class="block text-sm font-medium") }}
+          {{ form.limit_amount(class="mt-1 w-full border rounded p-2", placeholder="Batas (Rp)") }}
+          {% for e in form.limit_amount.errors %}<p class="text-red-600 text-xs mt-1">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            {{ form.period_start.label(class="block text-sm font-medium") }}
+            {{ form.period_start(class="mt-1 w-full border rounded p-2") }}
+            {% for e in form.period_start.errors %}<p class="text-red-600 text-xs mt-1">{{ e }}</p>{% endfor %}
+          </div>
+          <div>
+            {{ form.period_end.label(class="block text-sm font-medium") }}
+            {{ form.period_end(class="mt-1 w-full border rounded p-2") }}
+            {% for e in form.period_end.errors %}<p class="text-red-600 text-xs mt-1">{{ e }}</p>{% endfor %}
+          </div>
+        </div>
+        <div class="text-right">
+          {{ form.submit(class="bg-green-600 text-white rounded px-4 py-2 hover:bg-green-700") }}
+        </div>
+      </form>
+    </section>
+
+    <!-- Daftar Anggaran -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-lg font-semibold mb-4">Daftar Anggaran</h2>
+      <div class="overflow-x-auto">
+        <table class="min-w-full table-auto text-sm">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="px-4 py-2 text-left">Kategori</th>
+              <th class="px-4 py-2 text-right">Batas (Rp)</th>
+              <th class="px-4 py-2 text-left">Periode</th>
+              <th class="px-4 py-2 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in budgets %}
+            <tr class="border-t">
+              <td class="px-4 py-2">{{ b.category }}</td>
+              <td class="px-4 py-2 text-right">Rp {{ b.limit_amount | round(2) }}</td>
+              <td class="px-4 py-2">
+                {{ b.period_start.strftime('%d/%m/%Y') }} – {{ b.period_end.strftime('%d/%m/%Y') }}
+              </td>
+              <td class="px-4 py-2 text-center">
+                <form method="post" action="{{ url_for('main.delete_budget', budget_id=b.id) }}">
+                  {{ form.csrf_token }}
+                  <button
+                    type="submit"
+                    class="bg-red-500 text-white rounded px-3 py-1 hover:bg-red-600 text-xs"
+                    onclick="return confirm('Hapus anggaran {{ b.category }}?');">
+                    Hapus
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" class="px-4 py-2 text-center text-gray-600">Belum ada anggaran.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
